@@ -5,6 +5,8 @@ const path = require('path');
 const express = require('express');
 const session = require('express-session')
 const MongoDBStore = require('connect-mongodb-session')(session);
+const { default: mongoose } = require('mongoose');
+const multer = require('multer');
 const DB_PATH = "mongodb+srv://root:root@kscluster.kb3xz9a.mongodb.net/airbnb?retryWrites=true&w=majority&appName=KSCluster";
 
 //Local Module
@@ -13,8 +15,6 @@ const hostRouter = require("./routes/hostRouter")
 const authRouter = require('./routes/authRouter')
 const rootDir = require("./utils/pathUtil");
 const errorsController = require("./controllers/error");
-const { default: mongoose } = require('mongoose');
-const bodyParser = require('body-parser');
 
 const app = express();
 
@@ -26,8 +26,45 @@ const store = new MongoDBStore({
   collection: 'sessions'
 });
 
+const randomeString = (length) => {
+  const characters = 'abcdefghijklmnopqrstuvwxyz';
+  let result = '';
+  
+  for (let i = 0; i < length; i++) {
+    result += characters.charAt(Math.floor(Math.random() * characters.length));
+  }
+
+  return result;
+}
+
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, 'uploads');
+  },
+  filename: (req, file, cb) => {
+    cb(null, randomeString(10) + '-' + file.originalname);
+  }
+})
+
+const fileFilter = (req, file, cb) => {
+  if (file.mimetype === 'image/png' || file.mimetype === 'image/jpg' || file.mimetype === 'image/jpeg') {
+    cb(null, true);
+  } else {
+    cb(null, false);   
+  }
+}
+
+const multerOptions = {
+  storage, fileFilter
+}
+
 app.use(express.urlencoded());
-// app.use(bodyParser.urlencoded({extended: true}));
+app.use(multer(multerOptions).single('photo'));
+app.use(express.static(path.join(rootDir, 'public')))
+app.use("/uploads", express.static(path.join(rootDir, 'uploads')))
+app.use("/host/uploads", express.static(path.join(rootDir, 'uploads')))
+app.use("/homes/uploads", express.static(path.join(rootDir, 'uploads')))
 
 app.use(session({
   secret: "kswithdp",
@@ -37,9 +74,9 @@ app.use(session({
 }))
 
 app.use((req, res, next) => {
-  console.log("Cookie check middleware", req.get('Cookie'));
-  req.isLoggedIn = req.session.isLoggedIn
-})
+  req.isLoggedIn = req.session.isLoggedIn;
+  next();
+});
 app.use(storeRouter);
 app.use(authRouter)
 app.use("/host", (req, res, next) => {
@@ -51,7 +88,7 @@ app.use("/host", (req, res, next) => {
 });
 app.use("/host", hostRouter);
 
-app.use(express.static(path.join(rootDir, 'public')))
+
 
 app.use(errorsController.pageNotFound);
 

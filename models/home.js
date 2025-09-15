@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const favourite = require('./favourite');
 
 const homeSchema = mongoose.Schema({
   houseName: {
@@ -18,15 +17,15 @@ const homeSchema = mongoose.Schema({
     type: Number,
     required: true
   },
-  photoUrl: String,
+  photo: String,
   description: String,
 })
 
-homeSchema.pre('findOneAndDelete', async function (next) {
-  const homeId = this.getQuery()["_id"];
-  await favourite.deleteMany({ houseId: homeId });
-  next();
-})
+// homeSchema.pre('findOneAndDelete', async function (next) {
+//   const homeId = this.getQuery()["_id"];
+//   await favourite.deleteMany({ houseId: homeId });
+//   next();
+// })
 
 module.exports = mongoose.model('Home', homeSchema);
 
@@ -48,7 +47,7 @@ module.exports = mongoose.model('Home', homeSchema);
   this.price = price;
   this.location = location;
   this.rating = rating;
-  this.photoUrl = photoUrl;
+  this.photo = photo;
   this.description = description;
   this._id = _id;
   
